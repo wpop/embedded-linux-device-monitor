@@ -9,25 +9,31 @@ namespace {
 
 const char* kDevicePath = "/dev/embedded_monitor";
 
-}  // namespace
+const char* kTestAlarmTelemetry =
+    "temperature=85 voltage=3.31 current=0.52 status=HOT";
 
-int main()
+bool isTestAlarmMode(int argc, char* argv[])
 {
-    std::cout << "embedded-monitor-daemon started" << std::endl;
+    return argc > 1 && std::string(argv[1]) == "--test-alarm";
+}
 
+std::string readTelemetryFromDevice()
+{
     std::ifstream device(kDevicePath);
     if (!device) {
-        std::cerr << "ERROR: failed to open device: " << kDevicePath << std::endl;
-        std::cerr << "Hint: run ./scripts/load_module.sh first" << std::endl;
-        return 1;
+        throw std::runtime_error("failed to open device");
     }
 
     std::string telemetry_line;
     std::getline(device, telemetry_line);
 
+    return telemetry_line;
+}
+
+void printTelemetryAndAlarm(const std::string& telemetry_line)
+{
     if (telemetry_line.empty()) {
-        std::cerr << "ERROR: telemetry is empty" << std::endl;
-        return 1;
+        throw std::runtime_error("telemetry is empty");
     }
 
     std::cout << "Raw telemetry: " << telemetry_line << std::endl;
@@ -45,6 +51,28 @@ int main()
 
     std::cout << "Alarm: " << (alarm.active ? "ACTIVE" : "OK") << std::endl;
     std::cout << "Alarm message: " << alarm.message << std::endl;
+}
+
+}  // namespace
+
+int main(int argc, char* argv[])
+{
+    std::cout << "embedded-monitor-daemon started" << std::endl;
+
+    try {
+        if (isTestAlarmMode(argc, argv)) {
+            std::cout << "Mode: test alarm" << std::endl;
+            printTelemetryAndAlarm(kTestAlarmTelemetry);
+            return 0;
+        }
+
+        const std::string telemetry_line = readTelemetryFromDevice();
+        printTelemetryAndAlarm(telemetry_line);
+    } catch (const std::exception& error) {
+        std::cerr << "ERROR: " << error.what() << std::endl;
+        std::cerr << "Hint: run ./scripts/load_module.sh first" << std::endl;
+        return 1;
+    }
 
     return 0;
 }
