@@ -3,6 +3,7 @@ set -e
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DAEMON="$PROJECT_ROOT/build/daemon/embedded-monitor-daemon"
+RULES_FILE="$PROJECT_ROOT/rules/alarm_rules.lua"
 
 echo "[run_daemon] Checking daemon executable..."
 
@@ -16,7 +17,16 @@ if [[ ! -x "$DAEMON" ]]; then
     exit 1
 fi
 
+echo "[run_daemon] Checking rules file..."
+
+if [[ ! -f "$RULES_FILE" ]]; then
+    echo "[run_daemon] ERROR: rules file not found:"
+    echo "[run_daemon] $RULES_FILE"
+    exit 1
+fi
+
 echo "[run_daemon] Running daemon..."
 echo "[run_daemon] Executable: $DAEMON"
+echo "[run_daemon] Rules file: $RULES_FILE"
 
-sudo "$DAEMON"
+sudo "$DAEMON" --rules "$RULES_FILE"
