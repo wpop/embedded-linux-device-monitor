@@ -26,9 +26,26 @@ static int embedded_monitor_release(struct inode *inode, struct file *file)
     return 0;
 }
 
+
+static ssize_t embedded_monitor_read(struct file *file,
+                                     char __user *user_buffer,
+                                     size_t count,
+                                     loff_t *offset)
+{
+    static const char telemetry[] =
+        "temperature=42 voltage=3.31 current=0.52 status=OK\n";
+
+    return simple_read_from_buffer(user_buffer,
+                                   count,
+                                   offset,
+                                   telemetry,
+                                   sizeof(telemetry) - 1);
+}
+
 static const struct file_operations embedded_monitor_fops = {
     .owner = THIS_MODULE,
     .open = embedded_monitor_open,
+    .read = embedded_monitor_read,
     .release = embedded_monitor_release,
 };
 
@@ -103,4 +120,4 @@ module_exit(embedded_monitor_exit);
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("William Popkov");
 MODULE_DESCRIPTION("Simulated Embedded Linux device monitor kernel module");
-MODULE_VERSION("0.4");
+MODULE_VERSION("0.5");
