@@ -42,7 +42,8 @@ void printRuleThresholds(const embedded_monitor::RuleThresholds& thresholds)
     std::cout << "  current_max: " << thresholds.current_max << std::endl;
 }
 
-void printTelemetryAndAlarm(const std::string& telemetry_line)
+void printTelemetryAndAlarm(const std::string& telemetry_line,
+                            const embedded_monitor::RuleThresholds& thresholds)
 {
     if (telemetry_line.empty()) {
         throw std::runtime_error("telemetry is empty");
@@ -59,7 +60,7 @@ void printTelemetryAndAlarm(const std::string& telemetry_line)
     std::cout << "Status: " << telemetry.status << std::endl;
 
     const embedded_monitor::AlarmResult alarm =
-        embedded_monitor::evaluateAlarm(telemetry);
+        embedded_monitor::evaluateAlarm(telemetry, thresholds);
 
     std::cout << "Alarm: " << (alarm.active ? "ACTIVE" : "OK") << std::endl;
     std::cout << "Alarm message: " << alarm.message << std::endl;
@@ -79,12 +80,12 @@ int main(int argc, char* argv[])
 
         if (isTestAlarmMode(argc, argv)) {
             std::cout << "Mode: test alarm" << std::endl;
-            printTelemetryAndAlarm(kTestAlarmTelemetry);
+            printTelemetryAndAlarm(kTestAlarmTelemetry, thresholds);
             return 0;
         }
 
         const std::string telemetry_line = readTelemetryFromDevice();
-        printTelemetryAndAlarm(telemetry_line);
+        printTelemetryAndAlarm(telemetry_line, thresholds);
     } catch (const std::exception& error) {
         std::cerr << "ERROR: " << error.what() << std::endl;
         std::cerr << "Hint: run from project root and load the kernel module if needed" << std::endl;
