@@ -10,14 +10,41 @@
 namespace {
 
 const char* kDevicePath = "/dev/embedded_monitor";
-const char* kRulesFilePath = "rules/alarm_rules.lua";
+const char* kDefaultRulesFilePath = "rules/alarm_rules.lua";
 
 const char* kTestAlarmTelemetry =
     "temperature=85 voltage=3.31 current=0.52 status=HOT";
 
-bool isTestAlarmMode(int argc, char* argv[])
+struct CommandLineOptions {
+    bool test_alarm = false;
+    std::string rules_file_path = kDefaultRulesFilePath;
+};
+
+CommandLineOptions parseCommandLineOptions(int argc, char* argv[])
 {
-    return argc > 1 && std::string(argv[1]) == "--test-alarm";
+    CommandLineOptions options;
+
+    for (int i = 1; i < argc; ++i) {
+        const std::string argument = argv[i];
+
+        if (argument == "--test-alarm") {
+            options.test_alarm = true;
+            continue;
+        }
+
+        if (argument == "--rules") {
+            if (i + 1 >= argc) {
+                throw std::runtime_error("missing value after --rules");
+            }
+
+            options.rules_file_path = argv[++i];
+            continue;
+        }
+
+        throw std::runtime_error("unknown argument: " + argument);
+    }
+
+    return options;
 }
 
 std::string readTelemetryFromDevice()
@@ -73,12 +100,15 @@ int main(int argc, char* argv[])
     std::cout << "embedded-monitor-daemon started" << std::endl;
 
     try {
-        const embedded_monitor::RuleThresholds thresholds =
-            embedded_monitor::loadRuleThresholds(kRulesFilePath);
+        const CommandLineOptions options = parseCommandLineOptions(argc, argv);
 
+        const embedded_monitor::RuleThresholds thresholds =
+            embedded_monitor::loadRuleThresholds(options.rules_file_path);
+
+        std::cout << "Rules file: " << options.rules_file_path << std::endl;
         printRuleThresholds(thresholds);
 
-        if (isTestAlarmMode(argc, argv)) {
+        if (options.test_alarm) {
             std::cout << "Mode: test alarm" << std::endl;
             printTelemetryAndAlarm(kTestAlarmTelemetry, thresholds);
             return 0;
