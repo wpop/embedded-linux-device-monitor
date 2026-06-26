@@ -1,3 +1,4 @@
+#include "embedded_monitor/AlarmEvaluator.h"
 #include "embedded_monitor/Telemetry.h"
 
 #include <fstream>
@@ -38,6 +39,12 @@ int main()
     std::cout << "Voltage: " << telemetry.voltage << std::endl;
     std::cout << "Current: " << telemetry.current << std::endl;
     std::cout << "Status: " << telemetry.status << std::endl;
+
+    const embedded_monitor::AlarmResult alarm =
+        embedded_monitor::evaluateAlarm(telemetry);
+
+    std::cout << "Alarm: " << (alarm.active ? "ACTIVE" : "OK") << std::endl;
+    std::cout << "Alarm message: " << alarm.message << std::endl;
 
     return 0;
 }
