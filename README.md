@@ -23,6 +23,10 @@ Run the end-to-end demo script from the project root:
 
 The demo builds the kernel module and daemon, loads the module, runs the daemon against `/dev/embedded_monitor`, runs a built-in alarm test, and unloads the module.
 
+## Demo Screenshot
+
+![Demo output](docs/images/demo_output.png)
+
 ## Manual Build
 
 ```sh
