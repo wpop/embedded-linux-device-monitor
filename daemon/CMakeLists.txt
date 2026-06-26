@@ -5,6 +5,7 @@ add_executable(embedded-monitor-daemon
     src/main.cpp
     src/Telemetry.cpp
     src/AlarmEvaluator.cpp
+    src/LuaRuleEngine.cpp
 )
 
 target_compile_features(embedded-monitor-daemon PRIVATE cxx_std_14)
