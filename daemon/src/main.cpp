@@ -1,13 +1,16 @@
 #include "embedded_monitor/AlarmEvaluator.h"
+#include "embedded_monitor/LuaRuleEngine.h"
 #include "embedded_monitor/Telemetry.h"
 
 #include <fstream>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 
 namespace {
 
 const char* kDevicePath = "/dev/embedded_monitor";
+const char* kRulesFilePath = "rules/alarm_rules.lua";
 
 const char* kTestAlarmTelemetry =
     "temperature=85 voltage=3.31 current=0.52 status=HOT";
@@ -28,6 +31,15 @@ std::string readTelemetryFromDevice()
     std::getline(device, telemetry_line);
 
     return telemetry_line;
+}
+
+void printRuleThresholds(const embedded_monitor::RuleThresholds& thresholds)
+{
+    std::cout << "Lua rules:" << std::endl;
+    std::cout << "  temperature_max: " << thresholds.temperature_max << std::endl;
+    std::cout << "  voltage_min: " << thresholds.voltage_min << std::endl;
+    std::cout << "  voltage_max: " << thresholds.voltage_max << std::endl;
+    std::cout << "  current_max: " << thresholds.current_max << std::endl;
 }
 
 void printTelemetryAndAlarm(const std::string& telemetry_line)
@@ -60,6 +72,11 @@ int main(int argc, char* argv[])
     std::cout << "embedded-monitor-daemon started" << std::endl;
 
     try {
+        const embedded_monitor::RuleThresholds thresholds =
+            embedded_monitor::loadRuleThresholds(kRulesFilePath);
+
+        printRuleThresholds(thresholds);
+
         if (isTestAlarmMode(argc, argv)) {
             std::cout << "Mode: test alarm" << std::endl;
             printTelemetryAndAlarm(kTestAlarmTelemetry);
@@ -70,7 +87,7 @@ int main(int argc, char* argv[])
         printTelemetryAndAlarm(telemetry_line);
     } catch (const std::exception& error) {
         std::cerr << "ERROR: " << error.what() << std::endl;
-        std::cerr << "Hint: run ./scripts/load_module.sh first" << std::endl;
+        std::cerr << "Hint: run from project root and load the kernel module if needed" << std::endl;
         return 1;
     }
 
