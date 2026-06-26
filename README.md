@@ -82,3 +82,5 @@ Alarm: ACTIVE
 - Run commands from the project root.
 - Loading and unloading the kernel module may require `sudo`.
 - The default rules file is `rules/alarm_rules.lua`.
+
+<!-- README formatting refresh -->
