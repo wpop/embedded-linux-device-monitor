@@ -1,4 +1,5 @@
 #include <linux/cdev.h>
+#include <linux/device.h>
 #include <linux/fs.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
@@ -6,9 +7,12 @@
 
 #define DRIVER_NAME "embedded_monitor"
 #define DEVICE_NAME "embedded_monitor"
+#define CLASS_NAME "embedded_monitor_class"
 
 static dev_t device_number;
 static struct cdev embedded_monitor_cdev;
+static struct class *embedded_monitor_class;
+static struct device *embedded_monitor_device;
 
 static int embedded_monitor_open(struct inode *inode, struct file *file)
 {
@@ -48,9 +52,34 @@ static int __init embedded_monitor_init(void)
         return result;
     }
 
+    embedded_monitor_class = class_create(CLASS_NAME);
+    if (IS_ERR(embedded_monitor_class)) {
+        cdev_del(&embedded_monitor_cdev);
+        unregister_chrdev_region(device_number, 1);
+        pr_err("%s: failed to create device class\n", DRIVER_NAME);
+        return PTR_ERR(embedded_monitor_class);
+    }
+
+    embedded_monitor_device = device_create(
+        embedded_monitor_class,
+        NULL,
+        device_number,
+        NULL,
+        DEVICE_NAME
+    );
+
+    if (IS_ERR(embedded_monitor_device)) {
+        class_destroy(embedded_monitor_class);
+        cdev_del(&embedded_monitor_cdev);
+        unregister_chrdev_region(device_number, 1);
+        pr_err("%s: failed to create device\n", DRIVER_NAME);
+        return PTR_ERR(embedded_monitor_device);
+    }
+
     pr_info("%s: module loaded\n", DRIVER_NAME);
-    pr_info("%s: registered cdev major=%d minor=%d\n",
+    pr_info("%s: created /dev/%s major=%d minor=%d\n",
             DRIVER_NAME,
+            DEVICE_NAME,
             MAJOR(device_number),
             MINOR(device_number));
 
@@ -59,10 +88,12 @@ static int __init embedded_monitor_init(void)
 
 static void __exit embedded_monitor_exit(void)
 {
+    device_destroy(embedded_monitor_class, device_number);
+    class_destroy(embedded_monitor_class);
     cdev_del(&embedded_monitor_cdev);
     unregister_chrdev_region(device_number, 1);
 
-    pr_info("%s: cdev removed\n", DRIVER_NAME);
+    pr_info("%s: removed /dev/%s\n", DRIVER_NAME, DEVICE_NAME);
     pr_info("%s: module unloaded\n", DRIVER_NAME);
 }
 
@@ -72,4 +103,4 @@ module_exit(embedded_monitor_exit);
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("William Popkov");
 MODULE_DESCRIPTION("Simulated Embedded Linux device monitor kernel module");
-MODULE_VERSION("0.3");
+MODULE_VERSION("0.4");
